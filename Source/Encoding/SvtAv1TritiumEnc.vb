@@ -108,7 +108,7 @@ Public Class SvtAv1TritiumEnc
     End Property
 
     Overrides Function GetError() As String
-        Return SvtAv1Enc.GetHbdMdsError(Params.HbdMds.Value >= 1, Params.Decoder.ValueText)
+        Return SvtAv1Enc.GetHbdMdsError({"1", "2"}.Contains(Params.HbdMds.ValueText), Params.Decoder.ValueText)
     End Function
 
     Overrides Function BeforeEncoding() As Boolean
@@ -761,7 +761,7 @@ Public Class SvtAv1TritiumEncParams
         .Text = "Minimum Quantizer",
         .VisibleFunc = Function() RateControlMode.Value <> SvtAv1EncAppRateMode.Quality,
         .Config = {1, 62, 1},
-        .Init = 1}
+        .Init = 4}
 
     Property EnableVarianceBoost As New OptionParam With {
         .Switch = "--enable-variance-boost",
@@ -869,8 +869,8 @@ Public Class SvtAv1TritiumEncParams
         .Text = "Alternative RDO Lambda Factors",
         .Expanded = True,
         .IntegerValue = True,
-        .Options = {"0", "1 (default)"},
-        .Init = 1}
+        .Options = {"0 (default)", "1"},
+        .Init = 0}
 
     '   --------------------------------------------------------
     '   --------------------------------------------------------
@@ -1448,9 +1448,9 @@ Public Class SvtAv1TritiumEncParams
         .Switch = "--hbd-mds",
         .Text = "High Bit Depth Mode Decisions",
         .Expanded = True,
-        .IntegerValue = True,
-        .Options = {"0: Off (default)", "1: Forces 10-bit+ (HBD)", "2: 8/10-bit Hybrid"},
-        .Init = 0}
+        .Options = {"0: Forces 8-bit", "1: Forces 10-bit+ (HBD)", "2: 8/10-bit Hybrid", "-1: Preset-determined (default)"},
+        .Values = {"0", "1", "2", "-1"},
+        .Init = 3}
 
     Property NoiseAdaptiveFiltering As New OptionParam With {
         .Switch = "--noise-adaptive-filtering",
