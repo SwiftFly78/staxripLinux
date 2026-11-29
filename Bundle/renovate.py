@@ -165,13 +165,23 @@ def replace_version(text, pairs, url=False, literals=None):
     return re.sub('|'.join(alternatives), lambda m: literals.get(m.group(0), versions.get(m.group(0))), text)
 
 
+# the file of a source, lib.sh names the archive of a git source <repository>-<commit>.tar
 def file_name(line):
     parts = line.split()
+    if parts[0] == 'git':
+        repository = re.sub(r'\.git$', '', parts[1].rsplit('/', 1)[1])
+        return parts[3] if len(parts) > 3 else f'{repository}-{parts[2][:12]}.tar'
     return parts[2] if len(parts) > 2 else urllib.request.unquote(parts[0].rsplit('/', 1)[1])
 
 
+# a git source of another commit, also with the version in its own file name: the cache keeps an archive by its name
+def git_line(line, commit, pairs):
+    parts = line.split()
+    return ' '.join(parts[:2] + [commit] + [replace_version(p, pairs, url=True) for p in parts[3:]])
+
+
 def stem(name):
-    return re.sub(r'(\.tar)?\.(gz|xz|bz2|zst|tgz|zip|7z|whl)$', '', name)
+    return re.sub(r'(\.tar)?\.(gz|xz|bz2|zst|tgz|zip|7z|whl)$|\.tar$', '', name)
 
 
 BINARY_SOURCES = re.compile(r'^binary_sources="(.*?)"', re.S | re.M)
@@ -259,10 +269,12 @@ def post_upgrade(recipe):
             i = indexes[0] if indexes else next(k for k, line in enumerate(lines) if line.startswith('git '))
             if commit == old_commit or done([i]):
                 continue
-            url = lines[i].split()[1]
-            version = branch_version(before['value'], url, keys['branch'], commit)
+            version = branch_version(before['value'], lines[i].split()[1], keys['branch'], commit)
             text = text.replace(a['line'], a['line'].replace(f"{a['var']}={a['value']}", f"{a['var']}={version}", 1))
-            text = text.replace(old_commit, commit).replace(old_commit[:12], commit[:12])
+            new_line = git_line(lines[i], commit, [(before['value'], version)])
+            all_names.append((file_name(lines[i]), file_name(new_line)))
+            text = text.replace(lines[i], new_line).replace(old_commit, commit).replace(old_commit[:12], commit[:12])
+            lines[i] = new_line
             continue
 
         if a['value'] == before['value']:
@@ -300,8 +312,10 @@ def post_upgrade(recipe):
             parts = lines[i].split()
             if parts[0] == 'git':
                 commit = tag_commit(parts[1], tag_of(keys, raw))
-                text = text.replace(parts[2], commit).replace(parts[2][:12], commit[:12])
-                lines[i] = ' '.join([parts[0], parts[1], commit] + parts[3:])
+                new_line = git_line(lines[i], commit, pairs)
+                names.append((file_name(lines[i]), file_name(new_line)))
+                text = text.replace(lines[i], new_line).replace(parts[2], commit).replace(parts[2][:12], commit[:12])
+                lines[i] = new_line
             else:
                 url = replace_version(parts[0], pairs, url=True)
                 name = replace_version(parts[2], pairs, url=True) if len(parts) > 2 else None
