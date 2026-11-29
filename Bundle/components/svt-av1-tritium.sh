@@ -1,14 +1,14 @@
 # the Tritium fork of SVT-AV1 by Uranite
-version=2026-11-26-2e3deaf # renovate: datasource=git-refs depName=https://github.com/Uranite/svt-av1-tritium.git branch=main digest=2e3deafd2928dc5a854a39533f71ac06a4cdd03b
+version=2026-11-29-6ae295f # renovate: datasource=git-refs depName=https://github.com/Uranite/svt-av1-tritium.git branch=main digest=6ae295f870edd0ed34e8b0e5f2909c1fb6b212c5
 packages="SvtAv1EncApp (SVT-AV1-Tritium)"
 depends="libdovi libhdr10plus"
 sources="
-git https://github.com/Uranite/svt-av1-tritium.git 2e3deafd2928dc5a854a39533f71ac06a4cdd03b
+git https://github.com/Uranite/svt-av1-tritium.git 6ae295f870edd0ed34e8b0e5f2909c1fb6b212c5
 "
 
 build() {
-    unpack svt-av1-tritium-2e3deafd2928.tar
-    cd svt-av1-tritium-2e3deafd2928
+    unpack svt-av1-tritium-6ae295f870ed.tar
+    cd svt-av1-tritium-6ae295f870ed
     # the TF workaround of 2e3deaf uses TRUE, which only windows.h defines
     sed -i 's/|| TRUE)/|| true)/' Source/Lib/Codec/temporal_filtering.c
     # Dolby Vision and HDR10+ metadata with libdovi and libhdr10plus
