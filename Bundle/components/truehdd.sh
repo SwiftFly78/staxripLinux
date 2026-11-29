@@ -12,6 +12,10 @@ build() {
     install -D truehdd $DESTDIR$PREFIX/bin/truehdd
     unpack truehdd-0.6.2.tar.gz
     stage_license truehdd-0.6.2/LICENSE
+    # the attribution notices that the Apache License asks to pass on, older releases lack them
+    if [ -f truehdd-0.6.2/NOTICE ]; then
+        stage_license truehdd-0.6.2/NOTICE
+    fi
 }
 
 bundle() {
