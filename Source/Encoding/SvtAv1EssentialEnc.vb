@@ -525,10 +525,9 @@ Public Class SvtAv1EssentialEncParams
         .Switch = "--progress",
         .Text = "Progress",
         .Expanded = True,
-        .Options = {"0: No Output", "1: Basic Output", "2: Default Output (default)", "3: Patman86 Style Output"},
-        .Values = {"0", "1", "2", "3"},
-        .DefaultValue = 2,
-        .Value = 3}
+        .Options = {"0: No Output", "1: Basic Output", "2: Default Output (default)"},
+        .Values = {"0", "1", "2"},
+        .Init = 2}
 
     Property WebM As New OptionParam With {
         .HelpSwitch = "--webm",
