@@ -3,8 +3,8 @@
     renovate.py post-upgrade <recipe>   completes an update of Renovate, which only changes the annotated versions:
                                         the commits of git sources, the URLs and checksums of downloads and the names
                                         of their files and folders in the recipe, for requirements-build.txt the hashes
-    renovate.py check [--online]        verifies the annotations and binary_sources of all recipes, --online also the
-                                        tag commits and the revisions
+    renovate.py check [--online]        verifies the annotations, binary_sources and unpacked files of all recipes,
+                                        --online also the tag commits and the revisions
 
 A version variable carries its annotation as a comment, which doesn't change the cache key of the recipe:
 
@@ -417,12 +417,19 @@ def check(online):
                 parts = lines[i].split()
                 if keys['datasource'] == 'git-refs' and parts[2] != keys.get('digest'):
                     errors.append(f"{recipe.name}: the digest of {a['var']} isn't the commit of source {i + 1}")
+                if parts[0] == 'git' and len(parts) > 3 and a['value'] not in parts[3]:
+                    errors.append(f"{recipe.name}: the file name of source {i + 1} lacks {a['var']} {a['value']}, the "
+                                  "cache would keep the archive of the old commit")
                 if online and keys['datasource'].endswith('-tags') and parts[0] == 'git':
                     commit = tag_commit(parts[1], tag_of(keys, a['value']))
                     if commit != parts[2]:
                         errors.append(f"{recipe.name}: source {i + 1} isn't the commit of tag {tag_of(keys, a['value'])}")
         for i in set(range(len(lines))) - covered:
             errors.append(f'{recipe.name}: source {i + 1} has no annotation')
+        files = {file_name(line) for line in lines}
+        for m in re.finditer(r'^\s*unpack\s+([^\s$"\'*]+)\s*$', text, re.M):
+            if m.group(1) not in files:
+                errors.append(f'{recipe.name}: unpack {m.group(1)} isn\'t a file of sources')
         downloads = {file_name(line) for line in lines if not line.startswith('git ')}
         m = BINARY_SOURCES.search(text)
         for name in m.group(1).split() if m else []:

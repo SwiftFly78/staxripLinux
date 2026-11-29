@@ -35,7 +35,9 @@ it depends on. With `KEEP_GOING=1` a failed component doesn't stop the build, th
 - `packages`, the IDs of the StaxRipLinux packages (see `Source/General/Package.vb`) the component provides,
   one per line. Their versions are written to `Apps/versions.txt`.
 - `depends`, the components it needs to build, they come before it in `components.list`.
-- `sources`, one download per line: `<URL> <SHA-256> [<file name>]` or `git <URL> <commit> [<file name>]`.
+- `sources`, one download per line: `<URL> <SHA-256> [<file name>]` or `git <URL> <commit> [<file name>]`. The file
+  name of a git source contains its version, the cache reuses an archive of the same name, without one the archive
+  is named after the repository and the commit.
 - `binary_sources`, the file names of the sources that are binaries and not source code.
 - `skip_submodules`, the names of submodules of its git sources the build doesn't need, they're left out of the
   archive.
@@ -102,8 +104,8 @@ Loose versioning ranks `3.0.2` above `3.0.2-B`, suffixes of later builds of a ve
 also have the tags of their upstream, and has the form `^<prefix>(?<version>...)$` without groups in the version,
 post-upgrade derives the tag from it.
 A `revision=` of a recipe is the commit count of its git source, which archives lack, post-upgrade counts it for a new
-commit (AviSynth+ shows it in its version string). `renovate.py check --online` verifies the comments and
-`binary_sources` of all recipes and the revisions, run it after adding a component.
+commit (AviSynth+ shows it in its version string). `renovate.py check --online` verifies the comments,
+`binary_sources` and the files `unpack` extracts of all recipes and the revisions, run it after adding a component.
 
 The CI workflow tests every pull request: it builds the changed components with everything that depends on them,
 builds the AppImages and runs the test suites of `Tests`, see the README there. An update is merged when its tests
