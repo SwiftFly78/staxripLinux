@@ -825,14 +825,14 @@ Public Class SvtAv1TritiumEncParams
         .Text = "Min quant matrix flatness",
         .Config = {0, 15, 1},
         .VisibleFunc = Function() EnableQm.Value,
-        .Init = 6}
+        .Init = 4}
 
     Property QmMax As New NumParam With {
         .Switch = "--qm-max",
         .Text = "Max quant matrix flatness",
         .VisibleFunc = Function() EnableQm.Value,
         .Config = {0, 15, 1},
-        .Init = 10}
+        .Init = 15}
 
     Property TemporalFilteringStrength As New OptionParam With {
         .Switch = "--tf-strength",
