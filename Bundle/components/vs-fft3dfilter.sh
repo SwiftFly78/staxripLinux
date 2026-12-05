@@ -10,7 +10,8 @@ git https://github.com/myrsloik/VapourSynth-FFT3DFilter.git 50194b45430abbb5bcbd
 build() {
     unpack VapourSynth-FFT3DFilter-50194b45430a.tar
     cd VapourSynth-FFT3DFilter-50194b45430a
-    meson_plugin
+    # the plugin links FFTW, it stays loaded so that FFTW does, see keep_fftw_loaded
+    LDFLAGS="$LDFLAGS -Wl,-z,nodelete" meson_plugin
     plugin_install '*fft3dfilter*.so*' Plugins/VS/FFT3DFilter libfft3dfilter.so
     stage_license_files
 }

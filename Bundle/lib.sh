@@ -424,6 +424,20 @@ opencl_build_error() {
     sed -i 's/throw .*program\.build_log().*;/throw error.error_string();/' $1
 }
 
+# keeps FFTW loaded once a plugin loads it: the worker threads of FFTW outlive the plans, the plugins unload the
+# library with their last filter, and a worker that hasn't gone back to sleep yet crashes the process
+keep_fftw_loaded() {
+    local file
+    for file in "$@"; do
+        if ! grep -q 'dlopen(.*, RTLD_NOW);' $file; then
+            echo "no dlopen of FFTW in $file" >&2
+            return 1
+        fi
+
+        sed -i 's/dlopen(\(.*\), RTLD_NOW);/dlopen(\1, RTLD_NOW | RTLD_NODELETE);/' $file
+    done
+}
+
 # builds the C library of a Rust crate with cargo-c and installs it
 cargo_c_install() {
     PATH=$PREFIX/rust/bin:$PATH CARGO_HOME=$PWD/.cargo cargo cinstall --release --locked --library-type=cdylib \

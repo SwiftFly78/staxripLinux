@@ -12,6 +12,8 @@ git https://github.com/pinterf/mvtools.git 2a699ae23b4124bb743777600efa4b7ab427e
 build() {
     unpack mvtools-2a699ae23b41.tar
     cd mvtools-2a699ae23b41
+    # mvtools2 runs FFTW with one thread, DePanEstimate with fft_threads
+    keep_fftw_loaded DePanEstimate/fftwlite.h
     cmake_plugin
     plugin_install 'libmvtools2*.so*' Plugins/AVS/mvtools2 libmvtools2.so
     plugin_install 'libdepan.so*' Plugins/AVS/MVTools2 libDePan.so
