@@ -1,4 +1,4 @@
-version=103.0 # renovate: datasource=gitea-tags depName=mbunkus/mkvtoolnix registryUrl=https://codeberg.org extractVersion=^release\-(?<version>.+)$
+version=104.0 # renovate: datasource=gitea-tags depName=mbunkus/mkvtoolnix registryUrl=https://codeberg.org extractVersion=^release\-(?<version>.+)$
 packages="
 mkvmerge
 mkvextract
@@ -7,12 +7,12 @@ MKVToolnix GUI
 "
 depends="qtbase qtsvg qtmultimedia cmark"
 sources="
-https://mkvtoolnix.download/sources/mkvtoolnix-103.0.tar.xz d609bc395c409eade05d0a3a5aedd26e09739e232ed03b0f937cf8bd9448c590
+https://mkvtoolnix.download/sources/mkvtoolnix-104.0.tar.xz 8f07b39d6cea1aad029f253e0e6e6a54c0e0f3ba91bfc3b2157915630d48a62b
 "
 
 build() {
-    unpack mkvtoolnix-103.0.tar.xz
-    cd mkvtoolnix-103.0
+    unpack mkvtoolnix-104.0.tar.xz
+    cd mkvtoolnix-104.0
     # the resources of the GUI, like its icons, compressed with zlib, Qt Base is built without zstd
     sed -i "s/ compress-algo='zstd'//" src/mkvtoolnix-gui/qt_resources.qrc
     # the man pages aren't built, configure requires DocBook anyway, the GUI doesn't look for new versions online

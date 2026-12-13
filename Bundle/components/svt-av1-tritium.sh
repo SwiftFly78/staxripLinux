@@ -1,14 +1,14 @@
 # the Tritium fork of SVT-AV1 by Uranite
-version=2026-12-05-4a3b176 # renovate: datasource=git-refs depName=https://github.com/Uranite/svt-av1-tritium.git branch=main digest=4a3b1768c1577999a2cd46f1607119de6424cc96
+version=2026-12-13-81dd152 # renovate: datasource=git-refs depName=https://github.com/Uranite/svt-av1-tritium.git branch=main digest=81dd152fcb17d68260886cff7b85c27dca39d255
 packages="SvtAv1EncApp (SVT-AV1-Tritium)"
 depends="libdovi libhdr10plus"
 sources="
-git https://github.com/Uranite/svt-av1-tritium.git 4a3b1768c1577999a2cd46f1607119de6424cc96
+git https://github.com/Uranite/svt-av1-tritium.git 81dd152fcb17d68260886cff7b85c27dca39d255
 "
 
 build() {
-    unpack svt-av1-tritium-4a3b1768c157.tar
-    cd svt-av1-tritium-4a3b1768c157
+    unpack svt-av1-tritium-81dd152fcb17.tar
+    cd svt-av1-tritium-81dd152fcb17
     # Dolby Vision and HDR10+ metadata with libdovi and libhdr10plus
     cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DBUILD_DEC=OFF -DBUILD_TESTING=OFF \
         -DLIBDOVI_FOUND=ON -DLIBHDR10PLUS_RS_FOUND=ON

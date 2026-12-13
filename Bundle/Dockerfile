@@ -1,6 +1,6 @@
 # Build environment of the bundled tools. Ubuntu 22.04 keeps the glibc requirement at 2.35,
 # so the tools run on the distributions released since 2022.
-FROM ubuntu:22.04@sha256:076e7bf82319619f28dd0aa9c02ab34b055ad37100395b4f49a2ffba04fb5e11
+FROM ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
 
 ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8
 
