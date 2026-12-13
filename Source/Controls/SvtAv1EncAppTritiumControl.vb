@@ -111,8 +111,8 @@ Public Class SvtAv1EncAppTritiumControl
                         Dim temp = CInt(x)
                         Dim lowerBound = Math.Floor((temp - 1) / 10) * 10 + 1
                         Dim upperBound = lowerBound + 9
-                        Dim category = If(temp = 0, "", $"{lowerBound:00} - {upperBound:00} | ")
-                        Dim def = If(temp = CInt(param.InitialValue), "  (default)", "")
+                        Dim category = If(temp <= 0, "", $"{lowerBound:00} - {upperBound:00} | ")
+                        Dim def = If(temp = CInt(param.InitialValue), "  (default)", If(temp = -1, "  (automatic)", ""))
                         Dim p = category + temp.ToInvariantString() + def
                         add(p, Sub() SetFilmGrain(selectedIndex, temp), param.Value = temp, "")
                     Next
@@ -210,7 +210,7 @@ Public Class SvtAv1EncAppTritiumControl
         lv.Items.Add(New ListViewItem({"Tune", Params.Tune.OptionText}))
         lv.Items.Add(New ListViewItem({"Fast Decode", Params.FastDecode.OptionText}))
         lv.Items.Add(New ListViewItem({"Lookahead", Params.Lookahead.Value.ToInvariantString() + If(Params.Lookahead.Value = Params.Lookahead.InitialValue, " (default)", "")}))
-        lv.Items.Add(New ListViewItem({"Film Grain", Params.FilmGrain.Value.ToInvariantString() + If(Params.FilmGrain.Value = Params.FilmGrain.InitialValue, " (default)", "")}))
+        lv.Items.Add(New ListViewItem({"Film Grain", Params.FilmGrain.Value.ToInvariantString() + If(Params.FilmGrain.Value = Params.FilmGrain.InitialValue, " (default)", If(Params.FilmGrain.Value = -1, " (automatic)", ""))}))
 
         cbOverrideName.State = Encoder.OverridesTargetFileName
         blCompCheck.Visible = Params.RateControlMode.Value <> SvtAv1EncAppRateMode.Quality

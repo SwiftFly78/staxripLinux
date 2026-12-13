@@ -1102,7 +1102,8 @@ Public Class SvtAv1TritiumEncParams
     Property FilmGrain As New NumParam With {
         .Switch = "--film-grain",
         .Text = "Film Grain Level",
-        .Config = {0, 50, 1},
+        .Help = "-1: Automatic film grain analysis",
+        .Config = {-1, 50, 1},
         .Init = 0}
 
     Property FilmGrainDenoise As New OptionParam With {
@@ -1110,8 +1111,16 @@ Public Class SvtAv1TritiumEncParams
         .Text = "Film Grain Denoise",
         .IntegerValue = True,
         .Options = {"0: No denoising, film grain data is still in frame header (default)", "1: Level of denoising is set by the film-grain parameter"},
-        .VisibleFunc = Function() FilmGrain.Value > 0,
+        .VisibleFunc = Function() FilmGrain.Value > 0 OrElse (FilmGrain.Value = -1 AndAlso McDenoise.Value = 0),
         .Init = 0}
+
+    Property FgsMultiplier As New NumParam With {
+        .Switch = "--fgs-multiplier",
+        .Text = "FGS Multiplier",
+        .Help = "Grain amplitude multiplier of the automatic film grain analysis, 0 disables the synthesis.",
+        .VisibleFunc = Function() FilmGrain.Value = -1,
+        .Config = {0, 2, 0.05, 2},
+        .Init = 1}
 
     Property FGSTable As New StringParam With {
         .Switch = "--fgs-table",
@@ -1145,6 +1154,69 @@ Public Class SvtAv1TritiumEncParams
         .Options = {"-1: Auto (default)", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13"},
         .Values = {"-1", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13"},
         .Init = 0}
+
+    Property McDenoise As New OptionParam With {
+        .Switch = "--mc-denoise",
+        .Text = "Motion-Compensated Denoise",
+        .Help = "Denoises the input before encoding, recommended for presets up to 6. Film grain synthesis works best with Film Grain Level -1, which estimates the grain before the denoising.",
+        .Expanded = True,
+        .IntegerValue = True,
+        .Options = {"0: Off (default)", "1: On"},
+        .Init = 0}
+
+    Property McDenoiseTr As New NumParam With {
+        .Switch = "--mc-denoise-tr",
+        .Text = "Temporal Radius",
+        .VisibleFunc = Function() McDenoise.Value = 1 AndAlso McDenoiseChain.Value = "",
+        .Config = {1, 25, 1},
+        .Init = 1}
+
+    Property McDenoiseThsad As New NumParam With {
+        .Switch = "--mc-denoise-thsad",
+        .Text = "SAD Threshold",
+        .VisibleFunc = Function() McDenoise.Value = 1 AndAlso McDenoiseChain.Value = "",
+        .Config = {0, 10000, 10},
+        .Init = 400}
+
+    Property McDenoiseBlksize As New OptionParam With {
+        .Switch = "--mc-denoise-blksize",
+        .Text = "Block Size",
+        .Expanded = True,
+        .Options = {"4", "8", "16 (default)", "32", "64", "128"},
+        .Values = {"4", "8", "16", "32", "64", "128"},
+        .VisibleFunc = Function() McDenoise.Value = 1 AndAlso McDenoiseChain.Value = "",
+        .Init = 2}
+
+    Property McDenoisePrefilter As New OptionParam With {
+        .Switch = "--mc-denoise-prefilter",
+        .Text = "Prefilter",
+        .Expanded = True,
+        .IntegerValue = True,
+        .Options = {"0: Prefilter to Full Range", "1: DFTTest (default)"},
+        .VisibleFunc = Function() McDenoise.Value = 1 AndAlso McDenoiseChain.Value = "",
+        .Init = 1}
+
+    Property McDenoiseLimit As New NumParam With {
+        .Switch = "--mc-denoise-limit",
+        .Text = "Limit",
+        .Help = "Maximum change of a pixel on the 8-bit scale, 0 and 255 don't limit.",
+        .VisibleFunc = Function() McDenoise.Value = 1 AndAlso McDenoiseChain.Value = "",
+        .Config = {0, 255, 0.5, 1},
+        .Init = 255}
+
+    Property McDenoiseCompSharp As New NumParam With {
+        .Switch = "--mc-denoise-comp-sharp",
+        .Text = "Compensation Sharpness",
+        .Help = "CAS sharpness of the motion compensation reference, 0 is off.",
+        .VisibleFunc = Function() McDenoise.Value = 1,
+        .Config = {0, 1, 0.05, 2},
+        .Init = 0}
+
+    Property McDenoiseChain As New StringParam With {
+        .Switch = "--mc-denoise-chain",
+        .Text = "Chain",
+        .Help = "Stage chain like pre=dfttest;analyse(blksize=16);degrain(tr=2), it replaces Temporal Radius, SAD Threshold, Block Size, Prefilter and Limit.",
+        .VisibleFunc = Function() McDenoise.Value = 1}
 
     Property SuperresMode As New OptionParam With {
         .Switch = "--superres-mode",
@@ -1521,7 +1593,7 @@ Public Class SvtAv1TritiumEncParams
                 Add("AV1 Specific 1",
                     TileRow, TileCol, LoopFilterEnable,
                     CDEFLevel, CDEFScaling, EnableDaala, EnableRestoration, Mfmv, EnableTF, EnableTfKey, EnableOverlays, ScreenContentMode,
-                    FilmGrain, FilmGrainDenoise, FGSTable
+                    FilmGrain, FilmGrainDenoise, FgsMultiplier, FGSTable
                 )
                 Add("AV1 Specific 2",
                     SuperresMode, SuperresDenom, SuperresKfDenom, SuperresQthres, SuperresKfQthres,
@@ -1537,6 +1609,9 @@ Public Class SvtAv1TritiumEncParams
                 Add("Tritium Specific 2",
                     MinChromaQmLevel, MaxChromaQmLevel, AcBias, TxBias, SharpTx, HbdMds, NoiseAdaptiveFiltering, ComplexHvs,
                     Noise, NoiseChroma, NoiseChromaFromLuma, NoiseSize
+                )
+                Add("MC Denoising",
+                    McDenoise, McDenoiseTr, McDenoiseThsad, McDenoiseBlksize, McDenoisePrefilter, McDenoiseLimit, McDenoiseCompSharp, McDenoiseChain
                 )
                 Add("Color Description",
                     ColorPrimaries, TransferCharacteristics, MatrixCoefficients, ColorRange, ChromaSamplePosition, MasteringDisplay, MaxCLL, MaxFALL
