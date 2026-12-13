@@ -9,6 +9,10 @@ Public Class MediaInfo
 
     Private ReadOnly Handle As IntPtr
 
+    'cached instances are shared between threads: libmediainfo returns strings in a buffer
+    'of the handle, and Dispose deletes the handle, so calls on an instance must not overlap
+    Private ReadOnly LockObject As New Object
+
     Property Path As String = ""
 
     Sub New(path As String)
@@ -27,8 +31,8 @@ Public Class MediaInfo
     ReadOnly Property VideoStreams() As List(Of VideoStream)
         Get
             If VideoStreamsValue Is Nothing Then
-                VideoStreamsValue = New List(Of VideoStream)
-                Dim count = MediaInfo_Count_Get(Handle, MediaInfoStreamKind.Video, -1)
+                Dim ret As New List(Of VideoStream)
+                Dim count = GetCount(MediaInfoStreamKind.Video)
 
                 If count > 0 Then
                     For index = 0 To count - 1
@@ -43,9 +47,12 @@ Public Class MediaInfo
                         at.Format = GetVideo(index, "Format")
                         at.ID = GetVideo(index, "ID").ToInt
 
-                        VideoStreamsValue.Add(at)
+                        ret.Add(at)
                     Next
                 End If
+
+                'other threads must not see the list before it's complete
+                VideoStreamsValue = ret
             End If
 
             Return VideoStreamsValue
@@ -55,7 +62,7 @@ Public Class MediaInfo
     ReadOnly Property AudioStreams() As List(Of AudioStream)
         Get
             Dim ret As New List(Of AudioStream)
-            Dim count = MediaInfo_Count_Get(Handle, MediaInfoStreamKind.Audio, -1)
+            Dim count = GetCount(MediaInfoStreamKind.Audio)
             Dim offset As Integer
 
             If count > 0 Then
@@ -167,7 +174,7 @@ Public Class MediaInfo
     ReadOnly Property Subtitles() As List(Of Subtitle)
         Get
             Dim ret As New List(Of Subtitle)
-            Dim count = MediaInfo_Count_Get(Handle, MediaInfoStreamKind.Text, -1)
+            Dim count = GetCount(MediaInfoStreamKind.Text)
             Dim offset As Integer
 
             If count > 0 Then
@@ -243,9 +250,7 @@ Public Class MediaInfo
     End Function
 
     Shared Function GetSummary(path As String) As String
-        Dim mi = GetMediaInfo(path)
-        MediaInfo_Option(mi.Handle, "Complete", "0")
-        Dim ret = Marshal.PtrToStringUTF8(MediaInfo_Inform(mi.Handle, 0))
+        Dim ret = GetMediaInfo(path).Inform(False)
         If ret.Contains("UniqueID/String") Then ret = Regex.Replace(ret, "UniqueID/String +: .+\n", "")
         If ret.Contains("Unique ID") Then ret = Regex.Replace(ret, "Unique ID +: .+\n", "")
         If ret.Contains("Encoded_Library_Settings") Then ret = Regex.Replace(ret, "Encoded_Library_Settings +: .+\n", "")
@@ -255,25 +260,46 @@ Public Class MediaInfo
     End Function
 
     Shared Function GetCompleteSummary(path As String) As String
-        Dim mi = GetMediaInfo(path)
-        MediaInfo_Option(mi.Handle, "Complete", "1")
-        Return Marshal.PtrToStringUTF8(MediaInfo_Inform(mi.Handle, 0))
+        Return GetMediaInfo(path).Inform(True)
+    End Function
+
+    Private Function Inform(complete As Boolean) As String
+        SyncLock LockObject
+            If Disposed Then
+                Return ""
+            End If
+
+            MediaInfo_Option(Handle, "Complete", If(complete, "1", "0"))
+            Return Marshal.PtrToStringUTF8(MediaInfo_Inform(Handle, 0))
+        End SyncLock
     End Function
 
     Function GetInfo(streamKind As MediaInfoStreamKind, parameter As String) As String
-        Return Marshal.PtrToStringUTF8(MediaInfo_Get(Handle, streamKind, 0, parameter, MediaInfoInfoKind.Text, MediaInfoInfoKind.Name))
+        Return GetInfo(streamKind, 0, parameter)
     End Function
 
     Function GetAudio(streamNumber As Integer, parameter As String) As String
-        Return Marshal.PtrToStringUTF8(MediaInfo_Get(Handle, MediaInfoStreamKind.Audio, streamNumber, parameter, MediaInfoInfoKind.Text, MediaInfoInfoKind.Name))
+        Return GetInfo(MediaInfoStreamKind.Audio, streamNumber, parameter)
     End Function
 
     Function GetText(streamNumber As Integer, parameter As String) As String
-        Return Marshal.PtrToStringUTF8(MediaInfo_Get(Handle, MediaInfoStreamKind.Text, streamNumber, parameter, MediaInfoInfoKind.Text, MediaInfoInfoKind.Name))
+        Return GetInfo(MediaInfoStreamKind.Text, streamNumber, parameter)
     End Function
 
     Function GetInfo(streamKind As MediaInfoStreamKind, streamNumber As Integer, parameter As String) As String
-        Return Marshal.PtrToStringUTF8(MediaInfo_Get(Handle, streamKind, streamNumber, parameter, MediaInfoInfoKind.Text, MediaInfoInfoKind.Name))
+        SyncLock LockObject
+            If Disposed Then
+                Return ""
+            End If
+
+            Return Marshal.PtrToStringUTF8(MediaInfo_Get(Handle, streamKind, streamNumber, parameter, MediaInfoInfoKind.Text, MediaInfoInfoKind.Name))
+        End SyncLock
+    End Function
+
+    Private Function GetCount(streamKind As MediaInfoStreamKind) As Integer
+        SyncLock LockObject
+            Return If(Disposed, 0, MediaInfo_Count_Get(Handle, streamKind, -1))
+        End SyncLock
     End Function
 
     Shared Function GetInfo(path As String, streamKind As MediaInfoStreamKind, parameter As String) As String
@@ -405,7 +431,7 @@ Public Class MediaInfo
     End Function
 
     Function GetVideoCount() As Integer
-        Return MediaInfo_Count_Get(Handle, MediaInfoStreamKind.Video, -1)
+        Return GetCount(MediaInfoStreamKind.Video)
     End Function
 
     Shared Function GetVideoCount(Path As String) As Integer
@@ -413,7 +439,7 @@ Public Class MediaInfo
     End Function
 
     Function GetAudioCount() As Integer
-        Return MediaInfo_Count_Get(Handle, MediaInfoStreamKind.Audio, -1)
+        Return GetCount(MediaInfoStreamKind.Audio)
     End Function
 
     Shared Function GetAudioCount(path As String) As Integer
@@ -421,14 +447,14 @@ Public Class MediaInfo
     End Function
 
     Function GetSubtitleCount() As Integer
-        Return MediaInfo_Count_Get(Handle, MediaInfoStreamKind.Text, -1)
+        Return GetCount(MediaInfoStreamKind.Text)
     End Function
 
     Shared Function GetSubtitleCount(path As String) As Integer
         Return GetMediaInfo(path).GetSubtitleCount
     End Function
 
-    Shared ReadOnly Cache As ConcurrentDictionary(Of String, MediaInfo) = New ConcurrentDictionary(Of String, MediaInfo)
+    Shared ReadOnly Cache As New ConcurrentDictionary(Of String, Lazy(Of MediaInfo))
 
     Shared Function GetMediaInfo(path As String) As MediaInfo
         If path = "" Then
@@ -437,18 +463,15 @@ Public Class MediaInfo
 
         Dim key = path & File.GetLastWriteTime(path).Ticks
 
-        If Cache.ContainsKey(key) AndAlso Cache(key) IsNot Nothing Then
-            Return Cache(key)
-        End If
-
-        Dim ret = New MediaInfo(path)
-        Cache(key) = ret
-        Return ret
+        'Lazy creates one instance when several threads ask for a new file at once
+        Return Cache.GetOrAdd(key, Function(k) New Lazy(Of MediaInfo)(Function() New MediaInfo(path))).Value
     End Function
 
     Shared Sub ClearCache()
         For Each i In Cache
-            i.Value.Dispose()
+            If i.Value.IsValueCreated Then
+                i.Value.Value.Dispose()
+            End If
         Next
 
         Cache.Clear()
@@ -459,11 +482,13 @@ Public Class MediaInfo
     Private Disposed As Boolean
 
     Sub Dispose() Implements IDisposable.Dispose
-        If Not Disposed Then
-            Disposed = True
-            MediaInfo_Close(Handle)
-            MediaInfo_Delete(Handle)
-        End If
+        SyncLock LockObject
+            If Not Disposed Then
+                Disposed = True
+                MediaInfo_Close(Handle)
+                MediaInfo_Delete(Handle)
+            End If
+        End SyncLock
     End Sub
 
     Protected Overrides Sub Finalize()
