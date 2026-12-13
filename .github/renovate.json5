@@ -68,6 +68,12 @@
       minimumReleaseAge: null,
     },
     {
+      // Renovate ages digest updates by the push date of their tag, but they lack a release date of their own, which
+      // keeps renovate/stability-days pending, https://github.com/renovatebot/renovate/issues/45236
+      matchUpdateTypes: ['digest'],
+      minimumReleaseAgeBehaviour: 'timestamp-optional',
+    },
+    {
       // a new build image rebuilds every bundled tool
       matchFileNames: ['Bundle/Dockerfile', 'Bundle/requirements-build.txt'],
       semanticCommitType: 'build',
