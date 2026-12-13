@@ -639,6 +639,14 @@ Public Class SvtAv1EssentialEncParams
         .Values = {"0", "2.0", "2.1", "2.2", "2.3", "3.0", "3.1", "3.2", "3.3", "4.0", "4.1", "4.2", "4.3", "5.0", "5.1", "5.2", "5.3", "6.0", "6.1", "6.2", "6.3", "7.0", "7.1", "7.2", "7.3"},
         .Init = 0}
 
+    Property Tier As New OptionParam With {
+        .Switch = "--tier",
+        .Text = "Tier",
+        .Expanded = True,
+        .IntegerValue = True,
+        .Options = {"0: Main (default)", "1: High"},
+        .Init = 0}
+
     'Property EncoderBitDepth As New OptionParam With {
     '    .Switch = "--input-depth",
     '    .Text = "Encoder Bit Depth",
@@ -698,7 +706,7 @@ Public Class SvtAv1EssentialEncParams
         .Text = "Tune",
         .Expanded = True,
         .IntegerValue = True,
-        .Options = {"0: VQ", "1: PSNR (default)", "2: SSIM", "3: Image Quality", "4: MS-SSIM/SSIMULACRA2"},
+        .Options = {"0: VQ", "1: PSNR (default)", "2: SSIM", "3: Image Quality", "4: MS-SSIM/SSIMULACRA2", "5: VMAF"},
         .Init = 1}
 
     Property AdaptiveFilmGrain As New OptionParam With {
@@ -721,7 +729,7 @@ Public Class SvtAv1EssentialEncParams
         .Switch = "--low-memory",
         .Text = "Low Memory",
         .Expanded = True,
-        .Options = {"0: Off (default)", "1: On"},
+        .Options = {"0: Off (default)", "1: On", "2: Lowest RAM usage, can lower quality"},
         .IntegerValue = True,
         .Init = 0}
 
@@ -745,24 +753,27 @@ Public Class SvtAv1EssentialEncParams
         .AlwaysOn = True,
         .Value = 0}
 
+    'the name keeps the values that were saved as --qp
     Property QuantizationParameterHigh As New NumParam With {
-        .HelpSwitch = "--qp",
-        .Text = "Quantization Parameter",
+        .Name = "Quantization Parameter--qp",
+        .HelpSwitch = "--cqp",
+        .Text = "Constant Quantization Parameter",
         .VisibleFunc = Function() RateControlMode.Value = SvtAv1EncAppRateMode.Quality AndAlso AqMode.Value = 0 AndAlso Quality.Value = 0 AndAlso p.Script IsNot Nothing AndAlso p.Script.Info.Height > 1080,
         .ValueChangedAction = Sub(x)
-                                  QuantizationParameterLow.Value = CInt(x)
+                                  QuantizationParameterLow.Value = x
                               End Sub,
-        .Config = {1, 63, 1.0, 0},
+        .Config = {1, 70, 0.25, 2},
         .Init = 35}
 
     Property QuantizationParameterLow As New NumParam With {
-        .HelpSwitch = "--qp",
-        .Text = "Quantization Parameter",
+        .Name = "Quantization Parameter--qp",
+        .HelpSwitch = "--cqp",
+        .Text = "Constant Quantization Parameter",
         .VisibleFunc = Function() RateControlMode.Value = SvtAv1EncAppRateMode.Quality AndAlso AqMode.Value = 0 AndAlso Quality.Value = 0 AndAlso (p.Script Is Nothing OrElse p.Script.Info.Height <= 1080),
         .ValueChangedAction = Sub(x)
-                                  QuantizationParameterHigh.Value = CInt(x)
+                                  QuantizationParameterHigh.Value = x
                               End Sub,
-        .Config = {1, 63, 1.0, 0},
+        .Config = {1, 70, 0.25, 2},
         .Init = 30}
 
     Property ConstantRateFactorHigh As New NumParam With {
@@ -789,7 +800,7 @@ Public Class SvtAv1EssentialEncParams
         .HelpSwitch = "--quality",
         .Text = "Quality",
         .Expanded = True,
-        .Options = {"CRF / QP (default)", "Higher", "High", "Medium", "Low", "Lower"},
+        .Options = {"CRF / CQP (default)", "Higher", "High", "Medium", "Low", "Lower"},
         .Values = {"", "higher", "high", "medium", "low", "lower"},
         .Init = 0}
 
@@ -820,6 +831,22 @@ Public Class SvtAv1EssentialEncParams
         .VisibleFunc = Function() RateControlMode.Value <> SvtAv1EncAppRateMode.Quality,
         .Config = {0, 63, 1},
         .Init = 4}
+
+    Property MaxIntraBitratePct As New NumParam With {
+        .Switch = "--max-intra-bitrate-pct",
+        .Text = "Maximum Intra Bitrate (%)",
+        .Help = "Percentage of the target bitrate, 0 disables the limit.",
+        .VisibleFunc = Function() RateControlMode.Value <> SvtAv1EncAppRateMode.Quality,
+        .Config = {0, 10000, 10},
+        .Init = 300}
+
+    Property MaxInterBitratePct As New NumParam With {
+        .Switch = "--max-inter-bitrate-pct",
+        .Text = "Maximum Inter Bitrate (%)",
+        .Help = "Percentage of the target bitrate, 0 disables the limit.",
+        .VisibleFunc = Function() RateControlMode.Value <> SvtAv1EncAppRateMode.Quality,
+        .Config = {0, 10000, 10},
+        .Init = 0}
 
     Property EnableVarianceBoost As New OptionParam With {
         .Switch = "--enable-variance-boost",
@@ -1178,6 +1205,14 @@ Public Class SvtAv1EssentialEncParams
         .Options = {"0: Off", "1: On (default)", "2: Adaptive", "3: Full"},
         .Init = 1}
 
+    Property EnableTfKey As New OptionParam With {
+        .Switch = "--enable-kf-tf",
+        .Text = "Enable MCTF for key frames",
+        .Expanded = True,
+        .IntegerValue = True,
+        .Options = {"0: Off (default)", "1: On"},
+        .Init = 0}
+
     Property EnableOverlays As New BoolParam With {
         .Switch = "--enable-overlays",
         .Text = "Insertion of Overlayer Pictures",
@@ -1192,10 +1227,19 @@ Public Class SvtAv1EssentialEncParams
         .Options = {"0: Off", "1: On", "2: Content Adaptive (default)"},
         .Init = 2}
 
+    Property EnableIntraBC As New OptionParam With {
+        .Switch = "--enable-intrabc",
+        .Text = "Enable Intra Block Copy",
+        .Expanded = True,
+        .IntegerValue = True,
+        .Options = {"0: Off", "1: On (default)"},
+        .Init = 1}
+
     Property FilmGrain As New NumParam With {
         .Switch = "--film-grain",
         .Text = "Film Grain Level",
-        .Config = {0, 50, 1},
+        .Help = "-1: Automatic film grain analysis",
+        .Config = {-1, 50, 1},
         .Init = 0}
 
     Property FilmGrainDenoise As New OptionParam With {
@@ -1203,13 +1247,28 @@ Public Class SvtAv1EssentialEncParams
         .Text = "Film Grain Denoise",
         .IntegerValue = True,
         .Options = {"0: No denoising, film grain data is still in frame header (default)", "1: Level of denoising is set by the film-grain parameter"},
-        .VisibleFunc = Function() FilmGrain.Value > 0,
+        .VisibleFunc = Function() FilmGrain.Value <> 0,
         .Init = 0}
+
+    Property FgsMultiplier As New NumParam With {
+        .Switch = "--fgs-multiplier",
+        .Text = "FGS Multiplier",
+        .Help = "Grain amplitude multiplier of the automatic film grain analysis, 0 disables the synthesis.",
+        .VisibleFunc = Function() FilmGrain.Value = -1,
+        .Config = {0, 2, 0.05, 2},
+        .Init = 1}
 
     Property FGSTable As New StringParam With {
         .Switch = "--fgs-table",
         .Text = "FGS Table",
         .BrowseFile = True}
+
+    Property FgsSeed As New StringParam With {
+        .Switch = "--fgs-seed",
+        .Text = "FGS Seed",
+        .Help = "Seed 1-65535 or a comma-separated list of seeds used one per frame, -1 uses a sequence that reduces repeating grain patterns.",
+        .RemoveSpace = True,
+        .VisibleFunc = Function() FilmGrain.Value <> 0 OrElse FGSTable.Value <> "" OrElse PhotonNoise.Value > 0}
 
     Property PhotonNoise As New NumParam With {
         .Switch = "--photon-noise",
@@ -1474,10 +1533,11 @@ Public Class SvtAv1EssentialEncParams
                     Asm, LevelOfParallelism, PinnedExecution
                 )
                 Add("Basic",
-                    SpeedLow, SpeedHigh, Preset, Profile, Level, Tune, AdaptiveFilmGrain, MaxTxSize, LowMemory, FastDecode, NoiseNormStrength
+                    SpeedLow, SpeedHigh, Preset, Profile, Level, Tier, Tune, AdaptiveFilmGrain, MaxTxSize, LowMemory, FastDecode, NoiseNormStrength
                 )
                 Add("Rate Control",
                     RateControlMode, Quality, ConstantRateFactorHigh, ConstantRateFactorLow, QuantizationParameterHigh, QuantizationParameterLow, TargetBitrate, MaximumBitrate, MaxQp, MinQp,
+                    MaxIntraBitratePct, MaxInterBitratePct,
                     TemporalFilteringStrength, LuminanceQpBias, Sharpness,
                     PassesVBR, PassesCBR,
                     AqMode, QpScaleCompressStrength, AutoTiling, AcBias
@@ -1491,8 +1551,8 @@ Public Class SvtAv1EssentialEncParams
                 )
                 Add("AV1 Specific 1",
                     TileRow, TileCol, LoopFilterEnable,
-                    CDEFLevel, EnableRestoration, Mfmv, EnableTF, EnableOverlays, ScreenContentMode,
-                    FilmGrain, FilmGrainDenoise, FGSTable, PhotonNoise, PhotonNoiseChroma
+                    CDEFLevel, EnableRestoration, Mfmv, EnableTF, EnableTfKey, EnableOverlays, ScreenContentMode, EnableIntraBC,
+                    FilmGrain, FilmGrainDenoise, FgsMultiplier, FGSTable, FgsSeed, PhotonNoise, PhotonNoiseChroma
                 )
                 Add("AV1 Specific 2",
                     SuperresMode, SuperresDenom, SuperresKfDenom, SuperresQthres, SuperresKfQthres,
@@ -1698,12 +1758,12 @@ Public Class SvtAv1EssentialEncParams
                     sb.Append(" --crf " + ConstantRateFactorLow.Value.ToString("0.##", CultureInfo.InvariantCulture))
                 End If
             ElseIf QuantizationParameterHigh.Visible Then
-                If Not IsCustom(pass, "--qp") AndAlso Not QuantizationParameterHigh.IsDefaultValue Then
-                    sb.Append(" --qp " + QuantizationParameterHigh.Value.ToString("0.##", CultureInfo.InvariantCulture))
+                If Not IsCustom(pass, "--cqp") AndAlso Not IsCustom(pass, "--qp") AndAlso Not QuantizationParameterHigh.IsDefaultValue Then
+                    sb.Append(" --cqp " + QuantizationParameterHigh.Value.ToString("0.##", CultureInfo.InvariantCulture))
                 End If
             ElseIf QuantizationParameterLow.Visible Then
-                If Not IsCustom(pass, "--qp") AndAlso Not QuantizationParameterLow.IsDefaultValue Then
-                    sb.Append(" --qp " + QuantizationParameterLow.Value.ToString("0.##", CultureInfo.InvariantCulture))
+                If Not IsCustom(pass, "--cqp") AndAlso Not IsCustom(pass, "--qp") AndAlso Not QuantizationParameterLow.IsDefaultValue Then
+                    sb.Append(" --cqp " + QuantizationParameterLow.Value.ToString("0.##", CultureInfo.InvariantCulture))
                 End If
             ElseIf Not Quality.IsDefaultValue Then
                 If Not IsCustom(pass, "--quality") Then
