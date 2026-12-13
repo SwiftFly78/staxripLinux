@@ -819,7 +819,7 @@ Public Class SvtAv1EssentialEncParams
         .Text = "Minimum Quantizer",
         .VisibleFunc = Function() RateControlMode.Value <> SvtAv1EncAppRateMode.Quality,
         .Config = {0, 63, 1},
-        .Init = 0}
+        .Init = 4}
 
     Property EnableVarianceBoost As New OptionParam With {
         .Switch = "--enable-variance-boost",
@@ -873,7 +873,7 @@ Public Class SvtAv1EssentialEncParams
         .Switch = "--ac-bias",
         .Text = "AC Bias in Rate Distortion",
         .Config = {0, 8, 0.01, 2},
-        .Init = 0.25}
+        .Init = 0}
 
     Property SharpTx As New OptionParam With {
         .Switch = "--sharp-tx",
@@ -1148,9 +1148,9 @@ Public Class SvtAv1EssentialEncParams
         .Switch = "--enable-dlf",
         .Text = "Deblocking Loop Filter",
         .Expanded = True,
-        .Options = {"0: Off", "1: On", "2: Slower, more accurate filtering (default)", "3: Maximum accuracy"},
+        .Options = {"0: Off", "1: On (default)", "2: Slower, more accurate filtering", "3: Maximum accuracy"},
         .Values = {"0", "1", "2", "3"},
-        .Init = 2}
+        .Init = 1}
 
     Property CDEFLevel As New BoolParam With {
         .Switch = "--enable-cdef",
