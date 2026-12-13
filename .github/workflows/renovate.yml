@@ -52,13 +52,14 @@ jobs:
           client-id: ${{ vars.RENOVATE_CLIENT_ID }}
           private-key: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
 
-      # the major version of the range Renovate requires, like 24 of ^24.11.0
+      # the first range Renovate requires, like ^24.22.3 of ^24.22.3 || ^26.13.1, the Node.js 24 of the runner may be
+      # older than its minimum
       - name: Find the Node.js version of Renovate
         id: node
         run: |
-          major=$(npm view "renovate@$RENOVATE_VERSION" engines.node | grep -o -m1 '[0-9][0-9]*' | head -1)
-          [ -n "$major" ] || { echo "::error::no Node.js version in the engines of renovate@$RENOVATE_VERSION"; exit 1; }
-          echo "version=$major" >> "$GITHUB_OUTPUT"
+          range=$(npm view "renovate@$RENOVATE_VERSION" engines.node | sed 's/ *||.*//')
+          [ -n "$range" ] || { echo "::error::no Node.js version in the engines of renovate@$RENOVATE_VERSION"; exit 1; }
+          echo "version=$range" >> "$GITHUB_OUTPUT"
 
       - name: Install Node.js
         uses: actions/setup-node@v7
