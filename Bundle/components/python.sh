@@ -1,10 +1,10 @@
 # relocatable CPython of python-build-standalone, it runs VapourSynth and its Python scripts
 version=3.13.18 # renovate: none=set_by_the_update_of_pbs_version
-pbs_version=20261124 # renovate: datasource=github-releases depName=astral-sh/python-build-standalone versioning=regex:^(?<major>\d{8})$ source=1,2 special=python-build-standalone
+pbs_version=20261201 # renovate: datasource=github-releases depName=astral-sh/python-build-standalone versioning=regex:^(?<major>\d{8})$ source=1,2 special=python-build-standalone
 packages=Python
 sources="
-https://github.com/astral-sh/python-build-standalone/releases/download/20261124/cpython-3.13.18%2B20261124-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz b56ceb4fc1d8f0c49b7bd4dc91cd176bad7b86a88b9fc509bae6b10b3ee36692 cpython-3.13.18-install_only_stripped.tar.gz
-https://github.com/astral-sh/python-build-standalone/releases/download/20261124/cpython-3.13.18%2B20261124-x86_64-unknown-linux-gnu-debug-full.tar.zst 7b3fb3a0b80d38bc4ff037f5acf2c6652532bf521f17821e4fb86e8e1ae36f7b cpython-3.13.18-debug-full.tar.zst
+https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.13.18%2B20261201-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz 6b9a3ca15bd1a14613d89ad374d7bd2e020e7a5ac7df2ad0159fd10d8605a182 cpython-3.13.18-install_only_stripped.tar.gz
+https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.13.18%2B20261201-x86_64-unknown-linux-gnu-debug-full.tar.zst 4f98d82f2c8b2823170ef99982ee9a295b8808c9dfe12169a431dcfdca3776f8 cpython-3.13.18-debug-full.tar.zst
 "
 binary_sources="cpython-3.13.18-install_only_stripped.tar.gz cpython-3.13.18-debug-full.tar.zst"
 
