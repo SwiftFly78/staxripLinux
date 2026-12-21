@@ -1,14 +1,14 @@
 # the HDR fork of SVT-AV1 by juliobbv-p
-version=2026-12-05-22f52ae # renovate: datasource=git-refs depName=https://github.com/juliobbv-p/svt-av1-hdr.git branch=main digest=22f52ae624fc9e11fbe8f49ef843c288a57c439a
+version=2026-12-20-8aa8109 # renovate: datasource=git-refs depName=https://github.com/juliobbv-p/svt-av1-hdr.git branch=main digest=8aa8109cb9a1cae12772c7ab9ac1333d26be8092
 packages="SvtAv1EncApp (SVT-AV1-HDR)"
 depends="libdovi libhdr10plus"
 sources="
-git https://github.com/juliobbv-p/svt-av1-hdr.git 22f52ae624fc9e11fbe8f49ef843c288a57c439a
+git https://github.com/juliobbv-p/svt-av1-hdr.git 8aa8109cb9a1cae12772c7ab9ac1333d26be8092
 "
 
 build() {
-    unpack svt-av1-hdr-22f52ae624fc.tar
-    cd svt-av1-hdr-22f52ae624fc
+    unpack svt-av1-hdr-8aa8109cb9a1.tar
+    cd svt-av1-hdr-8aa8109cb9a1
     # Dolby Vision and HDR10+ metadata with libdovi and libhdr10plus
     cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DBUILD_DEC=OFF -DBUILD_TESTING=OFF \
         -DLIBDOVI_FOUND=ON -DLIBHDR10PLUS_RS_FOUND=ON

@@ -1,13 +1,13 @@
 # ImageMagick 7 for libimwri: a static library with its configuration compiled in, which reads PNG, JPEG and TIFF
 # with the libraries of the build image
-version=7.1.2-36 # renovate: datasource=github-tags depName=ImageMagick/ImageMagick versioning=loose
+version=7.1.2-37 # renovate: datasource=github-tags depName=ImageMagick/ImageMagick versioning=loose
 sources="
-git https://github.com/ImageMagick/ImageMagick.git dcec873ede2912a1b045a50fd54cd138ee5f3fa4
+git https://github.com/ImageMagick/ImageMagick.git 7f2697b5372ddd9ee47a8ee9ddedfa996090b07f
 "
 
 build() {
-    unpack ImageMagick-dcec873ede29.tar
-    cd ImageMagick-dcec873ede29
+    unpack ImageMagick-7f2697b5372d.tar
+    cd ImageMagick-7f2697b5372d
     configure_make --disable-shared --enable-static --with-pic --enable-hdri --with-quantum-depth=16 \
         --enable-zero-configuration --without-modules --disable-openmp --disable-docs --without-utilities \
         --with-magick-plus-plus --without-perl --without-x --with-png --with-jpeg --with-tiff --with-lcms --with-zlib \
