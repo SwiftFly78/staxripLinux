@@ -4,7 +4,7 @@
 # Shell needs a machine ID. gcc builds the input client of the suite, Pillow writes the bitmap subtitles of the OCR
 # test, tesseract-data-eng has their language. The archive stalls now and then, pacman gives up on such a download
 # after 10 seconds and is tried again, with the packages it already has in its cache.
-FROM archlinux:base@sha256:41533ff3bb032b592d715e3b9cb77853bb2135778af096eb618cec6e80eac08c
+FROM archlinux:base-20261213.0.638843@sha256:41533ff3bb032b592d715e3b9cb77853bb2135778af096eb618cec6e80eac08c
 ENV LANG=C.UTF-8
 RUN day=$(date -d "$(LC_ALL=C pacman -Qi pacman | sed -n 's/^Install Date *: //p')" +%Y/%m/%d) \
     && echo "Server = https://archive.archlinux.org/repos/$day/\$repo/os/\$arch" > /etc/pacman.d/mirrorlist \

@@ -101,6 +101,12 @@
       enabled: false,
     },
     {
+      // the dated tags of the weekly builds have push dates to age them by, the moving tag base isn't a version
+      matchDatasources: ['docker'],
+      matchPackageNames: ['archlinux'],
+      versioning: 'regex:^base-(?<major>\\d{8})\\.(?<minor>\\d+)\\.(?<patch>\\d+)$',
+    },
+    {
       matchManagers: ['nuget'],
       semanticCommitType: 'build',
       semanticCommitScope: 'deps',
