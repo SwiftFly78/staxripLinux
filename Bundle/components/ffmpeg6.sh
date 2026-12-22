@@ -1,13 +1,13 @@
 # FFmpeg 6.1 for D2V Witch, which uses API that FFmpeg 7 removed, only the parts it uses, static and in a prefix of
 # its own, so the other components don't find it
-version=6.1.6 # renovate: datasource=github-tags depName=FFmpeg/FFmpeg extractVersion=^n(?<version>6\.1\.\d+)$
+version=6.1.7 # renovate: datasource=github-tags depName=FFmpeg/FFmpeg extractVersion=^n(?<version>6\.1\.\d+)$
 sources="
-https://ffmpeg.org/releases/ffmpeg-6.1.6.tar.xz d4fcb164028dd3beee5d92c0ac72e46aac6973c75ea12dc14de07bf8f407370a
+https://ffmpeg.org/releases/ffmpeg-6.1.7.tar.xz bda602e66efa78163a8c6d3280b984f75e680d6fe4d521761fa8d72c816e2e08
 "
 
 build() {
-    unpack ffmpeg-6.1.6.tar.xz
-    cd ffmpeg-6.1.6
+    unpack ffmpeg-6.1.7.tar.xz
+    cd ffmpeg-6.1.7
     ./configure --prefix=$PREFIX/ffmpeg6 --enable-static --disable-shared --enable-pic --disable-autodetect \
         --disable-programs --disable-doc --disable-everything --enable-protocol=file --enable-parsers \
         --enable-demuxer=mpegps,mpegts,mpegvideo,pva --enable-muxer=w64 \
