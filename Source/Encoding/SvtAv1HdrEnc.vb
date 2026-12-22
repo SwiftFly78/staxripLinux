@@ -1021,7 +1021,7 @@ Public Class SvtAv1HdrEncParams
         .Text = "ALT-REF Frames",
         .Expanded = True,
         .IntegerValue = True,
-        .Options = {"0: Off", "1: On (default)", "2: Adaptive"},
+        .Options = {"0: Off", "1: On (default)", "2: Adaptive", "3: Full"},
         .Init = 1}
 
     Property EnableOverlays As New BoolParam With {
@@ -1399,6 +1399,14 @@ Public Class SvtAv1HdrEncParams
         .Options = {"0: Off", "1: CDEF and Restoration Noise-Adaptive Filtering", "2: Default Tune Behavior (default)", "3: Noise-Adaptive CDEF Only", "4: Noise-Adaptive Restoration Only"},
         .Init = 2}
 
+    Property AltCDEF As New OptionParam With {
+        .Switch = "--enable-alt-cdef",
+        .Text = "Enable Alternative CDEF Biases",
+        .Expanded = True,
+        .IntegerValue = True,
+        .Options = {"0: Off (default)", "1", "2", "3"},
+        .Init = 0}
+
     Property ComplexHvs As New OptionParam With {
         .Switch = "--complex-hvs",
         .Text = "Complexity HVS Model",
@@ -1433,7 +1441,7 @@ Public Class SvtAv1HdrEncParams
                 )
                 Add("Rate Control",
                     RateControlMode, ConstantRateFactor, QuantizationParameter, TargetBitrate, MaximumBitrate, MaxQp, MinQp,
-                    TemporalFilteringStrength, LuminanceQpBias, Sharpness,
+                    TemporalFilteringStrength, LuminanceQpBias, Sharpness, AltCDEF,
                     PassesVBR, PassesCBR,
                     AqMode, RecodeLoop,
                     EnableQm, QmMax, QmMin
