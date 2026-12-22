@@ -1212,6 +1212,24 @@ Public Class SvtAv1TritiumEncParams
         .Config = {0, 1, 0.05, 2},
         .Init = 0}
 
+    Property McDenoiseFast As New OptionParam With {
+        .Switch = "--mc-denoise-fast",
+        .Text = "Fast Motion Search",
+        .Help = "Reuses motion vectors and searches the 8 high bits of inputs with more, the denoising keeps their bit depth.",
+        .Expanded = True,
+        .IntegerValue = True,
+        .Options = {"0: Off (default)", "1: On"},
+        .VisibleFunc = Function() McDenoise.Value = 1,
+        .Init = 0}
+
+    Property McDenoiseMemLimit As New NumParam With {
+        .Switch = "--mc-denoise-mem-limit",
+        .Text = "Memory Limit",
+        .Help = "Soft memory budget in MiB, 0 chooses one by resolution and temporal radius, the minimum is 64.",
+        .VisibleFunc = Function() McDenoise.Value = 1,
+        .Config = {0, 65536, 64},
+        .Init = 0}
+
     Property McDenoiseChain As New StringParam With {
         .Switch = "--mc-denoise-chain",
         .Text = "Chain",
@@ -1611,7 +1629,8 @@ Public Class SvtAv1TritiumEncParams
                     Noise, NoiseChroma, NoiseChromaFromLuma, NoiseSize
                 )
                 Add("MC Denoising",
-                    McDenoise, McDenoiseTr, McDenoiseThsad, McDenoiseBlksize, McDenoisePrefilter, McDenoiseLimit, McDenoiseCompSharp, McDenoiseChain
+                    McDenoise, McDenoiseTr, McDenoiseThsad, McDenoiseBlksize, McDenoisePrefilter, McDenoiseLimit, McDenoiseCompSharp,
+                    McDenoiseFast, McDenoiseMemLimit, McDenoiseChain
                 )
                 Add("Color Description",
                     ColorPrimaries, TransferCharacteristics, MatrixCoefficients, ColorRange, ChromaSamplePosition, MasteringDisplay, MaxCLL, MaxFALL
