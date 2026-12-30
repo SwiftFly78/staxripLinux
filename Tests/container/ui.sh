@@ -360,6 +360,23 @@ ocr() {
     finish "OCR of two subtitles"
 }
 
+# a process runs while the only monitor is disconnected, like some monitors are in standby, and StaxRip works once the
+# monitor is back. Only sway can disconnect it.
+monitor() {
+    begin
+    swaymsg -q output HEADLESS-1 disable
+    wait_for '[Gdk.Display]::Default.NMonitors -eq 0' || problem "the monitor wasn't disconnected"
+    ask "Later { \$p = [StaxRip.Proc]::new(\$true); \$p.Header = 'UI test'; \$p.File = 'touch';
+        \$p.Arguments = '/tmp/ui/monitor'; try { \$p.Start() } finally { \$p.Dispose() } }" > /dev/null
+    wait_for "Test-Path /tmp/ui/monitor" || problem "the process didn't run, open windows: $(ask Dialogs 2>&1)"
+    wait_for '$g.MainForm.Visible -and @(Dialogs).Count -eq 0' || problem "a window is open: $(ask Dialogs 2>&1)"
+    swaymsg -q output HEADLESS-1 enable
+    wait_for '[Gdk.Display]::Default.NMonitors -eq 1' || problem "the monitor wasn't connected"
+    origins=()
+    open_menu File && close_menu File
+    finish "process without a monitor"
+}
+
 tests=(menus "script from the Scripts menu" clipboard "processing in a dialog" "OCR of two subtitles")
 
 # all <result> <detail>: the result of every test of the environment
@@ -392,6 +409,7 @@ run() {
         clipboard
         processing
         ocr
+        [ $env = sway ] && monitor
         printf '#0\n[Environment]::Exit(0)\n' > /tmp/ui/cmd.tmp
         mv /tmp/ui/cmd.tmp /tmp/ui/cmd.ps1
     else
