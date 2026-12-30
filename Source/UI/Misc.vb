@@ -449,8 +449,21 @@ Namespace UI
     End Class
 
     Public Class WindowHelp
+        Private Shared LastWorkingArea As New RectangleF(0, 0, 1920, 1080)
+
         Shared Function GetKey(win As Window) As String
             Return win.GetType().Name
+        End Function
+
+        'Wayland has no screen while the only monitor is disconnected, like some monitors are in standby
+        Shared Function GetWorkingArea() As RectangleF
+            Dim primary = Screen.PrimaryScreen
+
+            If primary IsNot Nothing AndAlso Not primary.WorkingArea.IsEmpty Then
+                LastWorkingArea = primary.WorkingArea
+            End If
+
+            Return LastWorkingArea
         End Function
 
         Shared Sub SaveSize(win As Window)
@@ -482,7 +495,7 @@ Namespace UI
                              Dim minWidth, naturalWidth, minHeight, naturalHeight As Integer
                              child.GetPreferredWidth(minWidth, naturalWidth)
                              child.GetPreferredHeightForWidth(Math.Max(minWidth, child.Allocation.Width), minHeight, naturalHeight)
-                             Dim area = Screen.PrimaryScreen.WorkingArea
+                             Dim area = GetWorkingArea()
                              Dim w = Math.Min(minWidth, CInt(area.Width))
                              Dim h = Math.Min(minHeight, CInt(area.Height * 0.95))
                              Dim currentWidth, currentHeight As Integer
@@ -528,13 +541,10 @@ Namespace UI
                 h = defaultHeight
             End If
 
-            Try
-                Dim workingArea = Screen.PrimaryScreen.WorkingArea
+            Dim workingArea = GetWorkingArea()
 
-                If w > workingArea.Width Then w = CInt(workingArea.Width)
-                If h > workingArea.Height Then h = CInt(workingArea.Height)
-            Catch
-            End Try
+            If w > workingArea.Width Then w = CInt(workingArea.Width)
+            If h > workingArea.Height Then h = CInt(workingArea.Height)
 
             win.ClientSize = New Size(w, h)
         End Sub

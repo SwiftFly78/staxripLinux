@@ -130,7 +130,7 @@ Public Class PreviewForm
         p.CutFrameCount = info.FrameCount
         p.CutFrameRate = FrameServer.FrameRate
 
-        Dim workingArea = Screen.PrimaryScreen.WorkingArea
+        Dim workingArea = WindowHelp.GetWorkingArea()
         Dim initHeight = CInt((workingArea.Height / 100) * s.PreviewSize)
 
         If Not s.ExpandPreviewWindow Then
@@ -877,7 +877,7 @@ Public Class PreviewForm
     End Function
 
     Sub SetSize(newHeight As Integer)
-        Dim workingArea = Screen.PrimaryScreen.WorkingArea
+        Dim workingArea = WindowHelp.GetWorkingArea()
         Dim extraHeight = If(pnTrack.Visible, pnTrack.Height + FH(0.2), 0) + If(ButtonsRow.Visible, FH(2.4), 0)
         Dim clientHeight = newHeight
 

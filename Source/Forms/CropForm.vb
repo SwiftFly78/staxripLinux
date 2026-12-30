@@ -87,7 +87,7 @@ Public Class CropForm
         MyBase.OnLoad(args)
 
         Dim zoom = 0.0
-        Dim workingArea = Screen.PrimaryScreen.WorkingArea
+        Dim workingArea = WindowHelp.GetWorkingArea()
 
         While p.SourceWidth * zoom < 0.77 * workingArea.Width AndAlso
             p.SourceHeight * zoom < 0.77 * workingArea.Height
