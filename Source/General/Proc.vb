@@ -350,7 +350,7 @@ Public Class Proc
                 msg += BR2 + "Arguments: " + Arguments
             End If
 
-            MsgError(msg)
+            Throw New ErrorAbortException("Error " + Header, msg, Project, ex)
         End Try
 
         Try

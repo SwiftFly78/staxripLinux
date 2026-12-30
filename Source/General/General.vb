@@ -817,8 +817,8 @@ Public Class ErrorAbortException
 
     Property Title As String
 
-    Sub New(title As String, message As String, Optional proj As Project = Nothing)
-        MyBase.New(message)
+    Sub New(title As String, message As String, Optional proj As Project = Nothing, Optional innerException As Exception = Nothing)
+        MyBase.New(message, innerException)
 
         If proj Is Nothing Then
             proj = p
@@ -827,6 +827,10 @@ Public Class ErrorAbortException
         Me.Title = title
         proj.Log.WriteHeader(title)
         proj.Log.WriteLine(message)
+
+        If innerException IsNot Nothing Then
+            proj.Log.WriteLine(BR + innerException.ToString)
+        End If
     End Sub
 End Class
 
