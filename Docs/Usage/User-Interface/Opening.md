@@ -73,7 +73,9 @@ The *Automatic Workflow* template demuxes the preferred audio tracks and subtitl
 (`Project > Log File`) shows every step with its command line.
 
 The temp files are written to a folder next to the source that is named like the source file with `_temp` appended,
-like `Sample.mkv_temp`, unless another folder is defined under `Project > Options > Paths`.
+like `Sample.mkv_temp`, unless another folder is defined under `Project > Options > Paths`. Opening the source again
+uses the demuxed tracks in this folder. Audio files and subtitles that an earlier job converted, encoded or cut don't
+become tracks, the [track menu](Main.md#track-menu) still lists the audio files.
 
 ## Blu-ray
 

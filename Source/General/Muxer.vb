@@ -191,8 +191,7 @@ Public MustInherit Class Muxer
             End If
 
             If FileTypes.SubtitleExludingContainers.Contains(fp.Ext) AndAlso
-                g.IsSourceSameOrSimilar(fp) AndAlso Not fp.Contains("_view.") AndAlso
-                Not fp.Contains("_Temp.") Then
+                g.IsSourceSameOrSimilar(fp) AndAlso Not fp.Contains("_view.") Then
 
                 If p.ConvertSup2Sub AndAlso fp.Ext = "sup" Then Continue For
                 If TypeOf Me Is MP4Muxer AndAlso Not {"idx", "srt", "sub", "vtt"}.Contains(fp.Ext) Then Continue For

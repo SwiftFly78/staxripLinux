@@ -1646,8 +1646,9 @@ Public Class GlobalClass
 
         dirs.Add(p.FirstOriginalSourceFile.Dir)
 
+        'cut subtitles and the copies of the muxer dialog aren't streams of the source
         For Each i In dirs
-            ret.AddRange(Directory.GetFiles(i))
+            ret.AddRange(Directory.GetFiles(i).Where(Function(x) Not x.Matches("(_play|_temp)\.idx$| ID\d+_cut_\.\w+$")))
         Next
 
         Return ret
