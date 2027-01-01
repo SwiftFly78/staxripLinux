@@ -5,8 +5,8 @@
 
 The jobs cover every encoder profile that runs without a GPU with both frame servers, every muxer, every source filter
 with every source it can open, every audio encoder with the decoders, downmixing and normalization, and features like
-multi-pass encoding, chunks, cutting, cropping, deinterlacing, hard subtitles, HDR10, Dolby Vision and VFR. New profiles
-of StaxRip are covered automatically, the inventory comes from StaxRip itself.
+multi-pass encoding, chunks, cutting, cropping, deinterlacing, hard subtitles, HDR10, Dolby Vision, VFR and a second
+encode of the same source. New profiles of StaxRip are covered automatically, the inventory comes from StaxRip itself.
 """
 import json
 import re
@@ -87,8 +87,9 @@ def codec_of(encoder):
     return CODECS.get(encoder['type'])
 
 
+# runs: the source is encoded so many times with the same temp folder, the last target is checked
 def spec(name, source, encoder=None, engine=None, sourcefilter=None, muxer=None, audio=None, code=(), expect=None,
-         timeout=600):
+         timeout=600, runs=1):
     frames, width, height, tracks = MEDIA[source]
     expect = dict(expect or {})
     expect.setdefault('frames', frames)
@@ -118,6 +119,8 @@ def spec(name, source, encoder=None, engine=None, sourcefilter=None, muxer=None,
             s['audioEncoder'] = audio[1]
     if lines:
         s['code'] = '; '.join(lines)
+    if runs > 1:
+        s['runs'] = runs
     return s
 
 
@@ -127,6 +130,8 @@ def generate(inventory):
     x264 = by_name['x264']
     # the default AAC profile chooses the encoder itself
     aac = next((a[0], None, a[2]) for a in audio if a[2] == 'AAC')
+    # opusenc reads a FLAC file StaxRip converts the track to
+    opus = next(a for a in audio if a[1:] == ('opusenc', 'Opus'))
     specs = []
 
     # every encoder with both frame servers, its default muxer
@@ -197,6 +202,10 @@ def generate(inventory):
     x265 = by_name['x265']
     hdr = by_name['SvtAv1EncApp | SVT-AV1-HDR']
     two_pass = ['(P).VideoEncoder.Params.Mode.Value = 3', '(P).VideoBitrate = 2000']
+    vbv = ['(P).VideoEncoder.Params.VbvBufSize.Value = 20000', '(P).VideoEncoder.Params.VbvMaxRate.Value = 20000']
+    cut = ['(P).Ranges.Add([StaxRip.Range]::new(48, 95))',
+           '(P).CutFrameCount = (P).Script.GetFrameCount()', '(P).CutFrameRate = (P).Script.GetFramerate()',
+           '$g.UpdateTrim((P).Script)']
     specs += [
         spec('feature x264 two pass', 'h264_aac_subs.mkv', x264, 'AviSynth', audio=aac, code=two_pass),
         spec('feature x265 two pass', 'h264_aac_subs.mkv', x265, 'VapourSynth', audio=aac, code=two_pass),
@@ -209,9 +218,7 @@ def generate(inventory):
                    '(P).CutFrameCount = (P).Script.GetFrameCount()', '(P).CutFrameRate = (P).Script.GetFramerate()',
                    '$g.UpdateTrim((P).Script)']),
         spec('feature cut VapourSynth', 'multi_audio.mkv', x264, 'VapourSynth', audio=aac, expect={'frames': 48},
-             code=['(P).Ranges.Add([StaxRip.Range]::new(48, 95))',
-                   '(P).CutFrameCount = (P).Script.GetFrameCount()', '(P).CutFrameRate = (P).Script.GetFramerate()',
-                   '$g.UpdateTrim((P).Script)']),
+             code=cut),
         spec('feature crop and resize', 'h264_aac_subs.mkv', x264, 'AviSynth', audio=aac,
              expect={'width': 640, 'height': 352},
              code=['(P).CropLeft = 16; (P).CropRight = 16; (P).CropTop = 8; (P).CropBottom = 8',
@@ -229,10 +236,17 @@ def generate(inventory):
              code=["(P).AddHardcodedSubtitleFilter('/tmp/media/en.srt', $true)"]),
         spec('feature HDR10 x265', 'hevc10_hdr.mkv', x265, 'VapourSynth', audio=aac, expect={'hdr': True}),
         spec('feature HDR10 SVT-AV1', 'hevc10_hdr.mkv', svt, 'AviSynth', audio=aac, expect={'hdr': True}),
-        spec('feature Dolby Vision 8.1 x265', 'dv81.mkv', x265, 'VapourSynth', expect={'dv': True},
-             code=['(P).VideoEncoder.Params.VbvBufSize.Value = 20000', '(P).VideoEncoder.Params.VbvMaxRate.Value = 20000']),
+        spec('feature Dolby Vision 8.1 x265', 'dv81.mkv', x265, 'VapourSynth', expect={'dv': True}, code=vbv),
         spec('feature Dolby Vision 10 SVT-AV1-HDR', 'dv10.mkv', hdr, 'VapourSynth', expect={'dv': True}),
         spec('feature VFR', 'vfr.mkv', x264, 'AviSynth'),
+        # the files the first encode leaves in the temp folder mustn't get into the second one
+        spec('feature second encode', 'h264_aac_subs.mkv', x264, 'VapourSynth', audio=opus, runs=2,
+             expect={'subtitles': 2}),
+        spec('feature second encode cut', 'h264_aac_subs.mkv', x264, 'VapourSynth', audio=opus, runs=2,
+             expect={'frames': 48, 'subtitles': 2}, code=cut),
+        # x265 hangs with the RPU of the first encode, which is cut twice then
+        spec('feature second encode Dolby Vision', 'dv81.mkv', x265, 'VapourSynth', runs=2, timeout=120,
+             expect={'frames': 48, 'dv': True, 'command': r'/HDRDVmetadata\.rpu\b'}, code=vbv + cut),
     ]
     return specs
 
@@ -293,6 +307,13 @@ def check(s, result, probe):
         codecs = [a.get('codec_name') for a in probe_streams(probe, 'audio')]
         if codecs != e['audio']:
             return f"audio {codecs}, expected {e['audio']}"
+    subtitles = len(probe_streams(probe, 'subtitle'))
+    if e.get('subtitles') is not None and subtitles != e['subtitles']:
+        return f"{subtitles} subtitles, expected {e['subtitles']}"
+    if e.get('command'):
+        command = next((line for line in lines if line.startswith('CMDL: ')), '')
+        if not re.search(e['command'], command):
+            return f"no {e['command']} in {command}"
     if e.get('hdr') and v.get('color_transfer') != 'smpte2084':
         return f"transfer {v.get('color_transfer')}, expected smpte2084 (HDR10)"
     if e.get('dv') and not any('DOVI' in d.get('side_data_type', '') for d in v.get('side_data_list', [])):

@@ -1,6 +1,7 @@
 # Runs one pipeline spec of pipelines.py in StaxRip: driver.ps1 <spec> <result>
 # Spec keys: sources, target, engine, sourcefilter, video, muxer, audio (profile names), audioEncoder, code (PowerShell
-# run after the source is open), noencode, timeout. The result gets lines like "TARGET: ..." and ends with DONE.
+# run after the source is open), noencode, timeout, runs (of this script, see staxrip.sh). The result gets lines like
+# "TARGET: ..." and ends with DONE.
 $spec = Get-Content -Raw $args[0] | ConvertFrom-Json
 $out = $args[1]
 $g = [StaxRip.ShortcutModule]::g

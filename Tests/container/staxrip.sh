@@ -53,13 +53,20 @@ case $SUITE in
         for spec in /work/specs/*.json; do
             name=$(basename "$spec" .json)
             seconds=$(grep -o '"timeout": *[0-9]*' "$spec" | grep -o '[0-9]*$')
+            runs=$(grep -o '"runs": *[0-9]*' "$spec" | grep -o '[0-9]*$')
             # StaxRip writes the temp folder next to the source, the media mount is read-only
             rm -rf /tmp/media "$STAXRIP_SETTINGS/Log Files"
             cp -r $MEDIA /tmp/media
             echo "-- $name"
 
-            staxrip $((${seconds:-600} + 60)) /t/driver.ps1 "$spec" "/work/out/$name.result"
-            code=$?
+            for run in $(seq "${runs:-1}"); do
+                # only the temp folder of the run before stays
+                [ $run = 1 ] || rm -f "$(sed -n 's/^TARGET: //p' "/work/out/$name.result")" "/work/out/$name.result"
+                staxrip $((${seconds:-600} + 60)) /t/driver.ps1 "$spec" "/work/out/$name.result"
+                code=$?
+                grep -q '^FINISHED: True' "/work/out/$name.result" 2> /dev/null || break
+            done
+
             if [ $code != 0 ]; then
                 screenshot "$name"
                 # timeout returns 124, or 137 when it had to kill StaxRip
