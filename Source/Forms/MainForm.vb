@@ -3126,12 +3126,12 @@ Partial Public Class MainForm
                                       Try
                                           files = Directory.GetFiles(sourcePath.Dir(), $"{sourcePath.Base}*.*", SearchOption.TopDirectoryOnly)
                                           jsonFile = files.FirstOrDefault(Function(x) {"json"}.Contains(x.Ext) AndAlso Not x.Base.EndsWithAny("_L5", "_Config") AndAlso Not ChunkMetadata.IsChunkFile(x))
-                                          rpuFile = files.FirstOrDefault(Function(x) {"bin", "rpu"}.Contains(x.Ext) AndAlso Not x.Base.EndsWith("_Cropped") AndAlso Not ChunkMetadata.IsChunkFile(x) AndAlso (proj.Hdr10PlusToDolbyVision OrElse Not x.Base.EndsWith("DVfromHDR10Plus")))
+                                          rpuFile = files.FirstOrDefault(Function(x) {"bin", "rpu"}.Contains(x.Ext) AndAlso Not x.Base.EndsWithAny("_Cropped", "_Modified", "_Trimmed") AndAlso Not ChunkMetadata.IsChunkFile(x) AndAlso (proj.Hdr10PlusToDolbyVision OrElse Not x.Base.EndsWith("DVfromHDR10Plus")))
 
                                           If Not String.IsNullOrWhiteSpace(proj.TempDir) AndAlso String.IsNullOrWhiteSpace(jsonFile) AndAlso String.IsNullOrWhiteSpace(rpuFile) Then
                                               files = Directory.GetFiles(proj.TempDir, "*.*", SearchOption.TopDirectoryOnly)
                                               jsonFile = If(String.IsNullOrWhiteSpace(jsonFile), files.FirstOrDefault(Function(x) {"json"}.Contains(x.Ext) AndAlso Not x.Base.EndsWithAny("_L5", "_Config") AndAlso Not ChunkMetadata.IsChunkFile(x)), jsonFile)
-                                              rpuFile = If(String.IsNullOrWhiteSpace(rpuFile), files.FirstOrDefault(Function(x) {"bin", "rpu"}.Contains(x.Ext) AndAlso Not x.Base.EndsWith("_Cropped") AndAlso Not ChunkMetadata.IsChunkFile(x) AndAlso (proj.Hdr10PlusToDolbyVision OrElse Not x.Base.EndsWith("DVfromHDR10Plus"))), rpuFile)
+                                              rpuFile = If(String.IsNullOrWhiteSpace(rpuFile), files.FirstOrDefault(Function(x) {"bin", "rpu"}.Contains(x.Ext) AndAlso Not x.Base.EndsWithAny("_Cropped", "_Modified", "_Trimmed") AndAlso Not ChunkMetadata.IsChunkFile(x) AndAlso (proj.Hdr10PlusToDolbyVision OrElse Not x.Base.EndsWith("DVfromHDR10Plus"))), rpuFile)
                                           End If
                                       Catch ex As Exception
                                           Log.WriteLine(ex.Message)
