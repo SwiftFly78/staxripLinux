@@ -1284,6 +1284,7 @@ Partial Public Class MainForm
         files = files.Where(Function(x) Not x.ToLowerInvariant().Contains("_cut_"))
         files = files.Where(Function(x) Not x.ToLowerInvariant().Contains("_out"))
         files = files.Where(Function(x) Not x.ToLowerInvariant().Matches("_chunk\d+$"))
+        files = files.Where(Function(x) Not Audio.IsJobOutput(x))
         files = files.OrderBy(Function(x) x, New StringLogicalComparer()).ToList()
 
         Dim hqAudioFiles = files.Where(Function(x) FileTypes.AudioHQ.Contains(x.Ext()))

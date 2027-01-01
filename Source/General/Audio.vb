@@ -70,6 +70,15 @@ Public Class Audio
         End If
     End Sub
 
+    'files converted or encoded by a job have the track ID in their name, demuxed files don't
+    Shared Function IsJobOutput(filePath As String) As Boolean
+        If Not filePath.StartsWithEx(p.TempDir) Then Return False
+        If filePath.Base.EndsWith("_convFFAudioSource") Then Return True
+
+        Dim match = Regex.Match(filePath.Base, "_(\d{7,10})(\.\w+|_new| -?\d+ms)*$")
+        Return match.Success AndAlso Not p.SourceFile.Base.Contains(match.Groups(1).Value)
+    End Function
+
     Shared Function GetBaseNameForStream(filePath As String, stream As AudioStream) As String
         Dim base = If(p.TempDir?.DirExists() AndAlso New DirectoryInfo(p.TempDir).Name.EndsWith("_temp") AndAlso filePath.Base.StartsWithEx(p.SourceFile.Base),
             filePath.Base.Substring(p.SourceFile.Base.Length),
@@ -211,7 +220,13 @@ Public Class Audio
             Exit Sub
         End If
 
-        Dim outPath = Path.Combine(p.TempDir, ap.File.Base + "." + ap.ConvertExt)
+        Dim base = ap.File.Base
+
+        If Not base.Contains(ap.GetTrackID) Then
+            base += ap.GetTrackID
+        End If
+
+        Dim outPath = Path.Combine(p.TempDir, base + "." + ap.ConvertExt)
         Dim args = WineHelp.ToWinePath(ap.File).Escape + " " + WineHelp.ToWinePath(outPath).Escape
 
         If ap.Channels = 6 Then
