@@ -1,4 +1,4 @@
-version=2.7.49 # renovate: datasource=github-tags depName=pinterf/mvtools
+version=2.7.50 # renovate: datasource=github-tags depName=pinterf/mvtools
 packages="
 mvtools2 avs
 DePan avs
@@ -6,12 +6,12 @@ DePanEstimate avs
 "
 depends="avisynthplus"
 sources="
-git https://github.com/pinterf/mvtools.git 2a699ae23b4124bb743777600efa4b7ab427e19f
+git https://github.com/pinterf/mvtools.git e14a4ff9ce7d00e8259bc07d9667b0ea33c2b21f
 "
 
 build() {
-    unpack mvtools-2a699ae23b41.tar
-    cd mvtools-2a699ae23b41
+    unpack mvtools-e14a4ff9ce7d.tar
+    cd mvtools-e14a4ff9ce7d
     # mvtools2 runs FFTW with one thread, DePanEstimate with fft_threads
     keep_fftw_loaded DePanEstimate/fftwlite.h
     cmake_plugin
